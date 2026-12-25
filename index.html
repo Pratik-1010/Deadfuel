@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DEADFUEL</title>
+  </head>
+  <body>
+    <div id="hud">
+      <h1><i aria-hidden="true"></i>DEADFUEL</h1>
+      <div class="keys" aria-label="W to accelerate, S to brake or reverse, A and D to steer, Space for handbrake">
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
+        <kbd data-code="Space">SPACE</kbd>
+      </div>
+      <div class="speedometer">
+        <div class="reading"><span id="speed">000</span> <span class="unit">KM/H</span></div>
+        <div class="ticks" aria-hidden="true"></div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

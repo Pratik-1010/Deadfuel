@@ -1,0 +1,122 @@
+@import '@fontsource/anton/latin-400.css';
+
+:root {
+  --chalk: #fff5de;
+  --orange: #ff812e;
+  --inset: clamp(24px, 4.5vh, 60px);
+  --shade: #23130b;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #ce8959;
+  color: var(--chalk);
+  font-family: Anton, Impact, sans-serif;
+  user-select: none;
+}
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to top, rgb(30 14 6 / 42%), transparent 22%),
+    radial-gradient(ellipse at center, transparent 61%, rgb(65 30 10 / 20%));
+}
+
+h1 {
+  position: absolute;
+  top: var(--inset);
+  left: var(--inset);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.44em;
+  font-weight: 400;
+  font-size: clamp(26px, 3.8vh, 48px);
+  letter-spacing: 0.014em;
+  line-height: 1;
+  transform: skew(-10deg);
+  filter: drop-shadow(1px 2px 3px #381e1280);
+}
+
+h1 i {
+  width: 0.22em;
+  height: 0.9em;
+  margin-right: 0.53em;
+  background-color: var(--orange);
+  box-shadow: 0.31em 0 var(--orange), 0.62em 0 var(--orange);
+}
+
+.keys {
+  position: absolute;
+  bottom: var(--inset);
+  left: var(--inset);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+kbd {
+  display: grid;
+  place-items: center;
+  width: clamp(28px, 3.8vh, 42px);
+  aspect-ratio: 1;
+  background: rgb(36 23 16 / 64%);
+  border: 1px solid #fff5ded1;
+  border-bottom-width: 3px;
+  border-radius: 4px;
+  font: bold clamp(13px, 1.85vh, 20px) Arial, sans-serif;
+}
+
+kbd:first-child {
+  grid-column: 2;
+}
+
+kbd:nth-child(2) {
+  grid-column: 1;
+}
+
+kbd[data-code="Space"] {
+  grid-column: 1 / -1;
+  width: auto;
+  aspect-ratio: auto;
+  padding: 0.3em;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+}
+
+kbd.pressed {
+  background: var(--orange);
+  color: var(--shade);
+}
+
+.speedometer {
+  position: absolute;
+  bottom: var(--inset);
+  right: calc(var(--inset) + 0.1em);
+  font-size: clamp(58px, 8vh, 100px);
+  transform: skew(-10deg);
+  filter: drop-shadow(0 2px 4px #261306ad);
+}
+
+.reading {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.14em;
+  line-height: 1.1;
+}
+
+.unit {
+  font-size: 0.31em;
+  letter-spacing: 0.04em;
+}
+
+.ticks {
+  margin-top: 0.13em;
+  width: 2.8em;
+  height: 0.14em;
+  background: linear-gradient(to right, var(--orange) var(--fill, 5%), #fff5de77 0);
+  mask-image: repeating-linear-gradient(to right, black 0 3.85%, transparent 3.85% 5%);
+}
