@@ -3,12 +3,15 @@ export function createSuspension(body) {
   let previousSpeed = 0
   let pitchRate = 0
   let rollRate = 0
+  let travel = 0
 
-  function suspend(speed, yawRate, dt) {
+  function suspend(speed, yawRate, dt, roughness = 0) {
     const acceleration = (speed - previousSpeed) / dt
     previousSpeed = speed
     // Limit travel to the space between the fenders and tyres.
-    const pitch = 0.025 * Math.tanh(acceleration / 12)
+    travel += speed * dt
+    const bump = roughness * Math.min(1, Math.abs(speed) / 10) * Math.sin(travel * 1.4)
+    const pitch = 0.025 * Math.tanh(acceleration / 12) + 0.016 * bump
     const roll = -0.033 * Math.tanh(speed * yawRate / 16)
     const { rotation } = body
     pitchRate += (150 * (pitch - rotation.x) - 17 * pitchRate) * dt
@@ -18,7 +21,7 @@ export function createSuspension(body) {
   }
 
   function resetSuspension() {
-    previousSpeed = pitchRate = rollRate = 0
+    previousSpeed = pitchRate = rollRate = travel = 0
     body.rotation.x = body.rotation.z = 0
   }
 

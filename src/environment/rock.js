@@ -23,16 +23,17 @@ function hash(x, y) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296
 }
 
-function noise(x, y, scale) {
+function noise(x, y, scale, rise = scale) {
   const u = x / scale
-  const v = y / scale
+  const v = y / rise
   const a = Math.floor(u)
   const b = Math.floor(v)
   const t = u - a
   const s = v - b
   const c = (a + 1) % (W / scale)
+  const d = (b + 1) % (H / rise)
   return (hash(a, b) * (1 - t) + hash(c, b) * t) * (1 - s)
-    + (hash(a, b + 1) * (1 - t) + hash(c, b + 1) * t) * s
+    + (hash(a, d) * (1 - t) + hash(c, d) * t) * s
 }
 
 // The two nearest fracture cells meet at the bottom of each fissure.
@@ -41,8 +42,8 @@ function fracture(u, v) {
   let second = Infinity
   for (let j = Math.floor(v) - 1; j <= Math.floor(v) + 1; j++) {
     for (let i = Math.floor(u) - 1; i <= Math.floor(u) + 1; i++) {
-      const dx = i + 0.1 + 0.8 * hash(i & 7, j) - u
-      const dy = j + 0.1 + 0.8 * hash(i & 7, j + 71) - v
+      const dx = i + 0.1 + 0.8 * hash(i & 7, j & 3) - u
+      const dy = j + 0.1 + 0.8 * hash(i & 7, (j & 3) + 71) - v
       const d = dx * dx + dy * dy
       second = Math.min(second, Math.max(first, d))
       first = Math.min(first, d)
@@ -62,23 +63,25 @@ function sandstone() {
       const grain = hash(x, y)
       const coarse = noise(x, y, 32)
       const chip = noise(x, y, 4)
-      const warp = 14 * coarse + 4 * chip + grain
-      const layer = Math.sin(0.36 * (y + warp) + 2 * Math.sin(x * Math.PI / 64))
+      const streak = noise(x, y, 8, 64)
+      const warp = 9 * coarse + 2 * chip + grain
+      const layer = Math.sin(2 * Math.PI * 17 / H * (y + warp) + Math.sin(x * Math.PI / 64))
+      const bed = noise(x, y, 64, 4)
       const seam = fracture((x + warp) / 64, (y + 9 * noise(x, y, 16) + 2 * chip) / 64)
-      const crack = seam * seam * Math.min(1, coarse * 2)
-      height[i] = 1.5 * coarse + 0.3 * chip + 0.13 * grain + 0.26 * layer - 1.9 * crack
-      const tint = 169 + 55 * coarse + 35 * chip + 34 * grain + 18 * layer - 115 * crack
+      const crack = seam * seam * Math.min(1, Math.max(0, 3 * coarse - 1.04))
+      height[i] = 1.3 * coarse + 1.17 * bed + 0.62 * chip + 0.26 * grain + 0.12 * layer - 2.15 * crack
+      const tint = 112 + 59 * coarse + 43 * streak + 32 * chip + 41 * grain + 35 * bed + 6 * layer - 66 * crack
       color[4 * i] = tint
       color[4 * i + 1] = tint - 6 + 10 * layer
       color[4 * i + 2] = tint - 13 + 15 * layer
       color[4 * i + 3] = 255
-      ao[i] = 255 - 181 * seam - 43 * crack
+      ao[i] = 255 - 209 * crack
     }
   }
   for (let i = 0; i < height.length; i++) {
     const x = i % W
     const dx = height[x ? i - 1 : i + W - 1] - height[x < W - 1 ? i + 1 : i - W + 1]
-    const dy = height[i >= W ? i - W : i] - height[i + W < height.length ? i + W : i]
+    const dy = height[(i + height.length - W) % height.length] - height[(i + W) % height.length]
     const scale = 127 / Math.sqrt(1 + dx * dx + dy * dy)
     normal[4 * i] = 128 + dx * scale
     normal[4 * i + 1] = 128 + dy * scale

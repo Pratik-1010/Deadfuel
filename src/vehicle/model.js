@@ -57,7 +57,8 @@ function assembly() {
 export const AXLE = 1.64
 export const HALF_TRACK = 1.06
 
-function contactShadow() {
+let contactMap
+function createContactMap() {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 128
   const ctx = canvas.getContext('2d')
@@ -67,8 +68,13 @@ function contactShadow() {
   shade.addColorStop(1, '#29120700')
   ctx.fillStyle = shade
   ctx.fillRect(0, 0, 128, 128)
+  return new CanvasTexture(canvas)
+}
+
+function contactShadow() {
+  contactMap ??= createContactMap()
   const shadow = new Mesh(new PlaneGeometry(4.7, 7.7), new MeshBasicMaterial({
-    map: new CanvasTexture(canvas), transparent: true, depthWrite: false,
+    map: contactMap, transparent: true, depthWrite: false,
   }))
   shadow.rotation.x = -Math.PI / 2
   shadow.position.y = 0.015
@@ -260,7 +266,9 @@ export function createVehicle({ number, paint } = {}) {
   const batches = rival ? (rivalBody ??= bakeBody(finish, true)) : bakeBody(finish, false)
   const panels = batches.map(({ name, geometry }) => {
     const mesh = new Mesh(geometry, finish[name])
-    mesh.castShadow = mesh.receiveShadow = true
+    // One silhouette per cascade. Thin paint, decals and lamps sit on solid panels.
+    mesh.castShadow = ['armour', 'black', 'steel', 'oxide'].includes(name)
+    mesh.receiveShadow = true
     body.add(mesh)
     return mesh
   })

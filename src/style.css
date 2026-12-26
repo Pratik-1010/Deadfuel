@@ -16,6 +16,61 @@ body {
   user-select: none;
 }
 
+#loading {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: var(--inset);
+  background: linear-gradient(#22111a70, transparent 21%),
+    #251719 url('./environment/cinder-pass.svg') 80% 58% / cover;
+}
+
+#loading h2 {
+  align-self: flex-start;
+  margin: 0 0 .22em .04em;
+  font-size: min(15vw, 14vh);
+  font-weight: 400;
+  line-height: 1.1;
+  text-transform: uppercase;
+  transform: skew(-10deg);
+}
+
+#loading p {
+  position: absolute;
+  top: var(--inset);
+  right: var(--inset);
+  margin: 0;
+  font-size: clamp(16px, 2.4vh, 30px);
+  text-shadow: 1px 2px 3px var(--shade);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #loading p::after {
+    content: '…';
+    animation: loading 1.2s ease-in-out infinite alternate;
+  }
+
+  @keyframes loading { from { opacity: .25; } to { opacity: 1; } }
+}
+
+#loading div {
+  display: flex;
+  align-items: center;
+  gap: .55em;
+  font: bold clamp(16px, 2.2vh, 24px) Arial, sans-serif;
+}
+
+#loading svg {
+  width: 1.34em;
+  fill: none;
+  stroke: var(--orange);
+  stroke-width: 4;
+}
+
+#loading svg + svg { margin-left: 1em; }
+
 #hud {
   position: fixed;
   inset: 0;

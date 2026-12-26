@@ -1,16 +1,19 @@
 import {
-  ACESFilmicToneMapping, Color, DirectionalLight, FogExp2, HemisphereLight, PCFShadowMap,
+  ACESFilmicToneMapping, Color, FogExp2, HemisphereLight, PCFShadowMap,
   PMREMGenerator,
   Scene, Vector3, WebGLRenderer,
 } from 'three'
+import { SunLight } from 'three/addons/lights/SunLight.js'
 import { createSky } from './environment/sky.js'
+import { createFront, createWind } from './environment/wind.js'
 import { createComposite } from './ambientOcclusion.js'
 
 export function createScene(camera) {
   const renderer = new WebGLRenderer()
   renderer.toneMapping = ACESFilmicToneMapping
   renderer.toneMappingExposure = 1
-  const composite = createComposite(renderer, camera)
+  const clock = { value: 0 }
+  const composite = createComposite(renderer, camera, clock)
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = PCFShadowMap
   document.body.prepend(renderer.domElement)
@@ -25,30 +28,33 @@ export function createScene(camera) {
   resize()
 
   const scene = new Scene()
-  const haze = new Color(0xffcc95)
-  scene.fog = new FogExp2(haze, 0.00365)
-  const direction = new Vector3(0.65, 0.177, -0.76).normalize()
-  const sky = createSky(direction, haze)
+  const haze = new Color(0xefad79)
+  scene.fog = new FogExp2(haze, 0.00265)
+  const direction = new Vector3(0.61, 0.255, -0.76).normalize()
+  const sky = createSky(direction, haze, clock)
   // Capture the static sky once for roughness-dependent reflections on bare metal.
   scene.add(sky)
   const pmrem = new PMREMGenerator(renderer)
   scene.environment = pmrem.fromScene(scene, 0, 0.1, 1300, { size: 128 }).texture
-  scene.environmentIntensity = 0.48
+  scene.environmentIntensity = 0.4
   pmrem.dispose()
-  const sun = new DirectionalLight(0xffdbac, 5.8)
+  scene.add(createWind(clock), createFront(clock, haze))
+  // Two camera-fitted cascades keep detail under the car and blend out before
+  // the distant cliffs. Together they use roughly one 2048² map's pixel budget.
+  const sun = new SunLight(0xffd498, 6.35)
+  sun.position.copy(direction)
   sun.castShadow = true
-  sun.shadow.mapSize.set(2048, 2048)
-  sun.shadow.radius = 3.5
-  Object.assign(sun.shadow.camera, { left: -35, right: 35, top: 35, bottom: -35, near: 1, far: 210 })
-  sun.shadow.normalBias = 0.023
-  sun.shadow.bias = -0.00012
-  scene.add(sun, sun.target, new HemisphereLight(0xffefef, 0xd39275, 1.05))
+  sun.shadow.mapSize.set(1536, 1536)
+  sun.shadow.camera.far = 132
+  sun.shadow.radius = 1.8
+  sun.shadow.normalBias = 0.042
+  sun.shadow.bias = -0.00014
+  scene.add(sun, new HemisphereLight(0xaad6fa, 0xbd755d, 0.94))
 
-  function render(center) {
+  function render(seconds = 0) {
+    clock.value = seconds
     sky.position.copy(camera.position)
-    sun.target.position.copy(center)
-    sun.position.copy(center).addScaledVector(direction, 100)
     composite.render(scene)
   }
-  return { scene, render }
+  return { scene, render, renderer }
 }

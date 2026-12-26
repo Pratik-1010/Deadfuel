@@ -75,7 +75,7 @@ export function createTracks() {
       const side = i < 2 ? -1 : 1
       const across = i % 2 ? 1 : -1
       edge.set(side * HALF_TRACK + across * 0.245, 0, AXLE).applyQuaternion(rotation).add(position)
-      edge.y = heightAt(edge.x, edge.z) + 0.022
+      edge.y = heightAt(edge.x, edge.z, position.y) + 0.022
       if (anchored) {
         const j = next * 8 + (i < 2 ? i : i + 2)
         const old = lastEdges[i]

@@ -22,7 +22,7 @@ export function steerToward(current, input, speed, handbrake = false) {
   return current + Math.sign(target - current) * change
 }
 
-export function drive(car, throttle, steer, handbrake = false, grounded = true, nitro, boost = false) {
+export function drive(car, throttle, steer, handbrake = false, grounded = true, nitro, boost = false, surface) {
   // Project velocity onto local forward (-Z) and right (+X) axes.
   const { y, w } = car.rotation()
   const sin = 2 * w * y
@@ -33,18 +33,24 @@ export function drive(car, throttle, steer, handbrake = false, grounded = true, 
   if (!grounded) return forward
   // Locked rear wheels retain lateral momentum until the car slows down.
   const drift = handbrake ? Math.min(Math.abs(forward) / 8, 1) : 0
-  const slip = (v.x * cos - v.z * sin) * (0.84 + 0.14 * drift)
-  const limit = boosting ? BOOST_SPEED : MAX_SPEED
+  const grip = surface?.grip ?? 1
+  const drag = surface?.drag ?? 0
+  const slip = (v.x * cos - v.z * sin) * (1 - (0.16 - 0.14 * drift) * grip)
+  // A steady crosswind nudges a sliding car more than one with traction.
+  // Apply in world space and fade out at walking speed to avoid parking creep.
+  const wind = (surface?.wind ?? 0) * Math.min(1, Math.abs(forward) / 12) * STEP
+  const limit = (boosting ? BOOST_SPEED : MAX_SPEED) * (1 - drag)
   const target = handbrake ? 0 : throttle > 0 ? limit : throttle * 11
   const braking = forward * throttle < 0
-  const rate = boosting ? 19 : braking ? 17 : handbrake ? 10 : throttle ? 9 : 3.5
+  const rate = braking ? 17 * grip : handbrake ? 10 * grip
+    : throttle ? (boosting ? 19 : 9) * (1 - drag) : 3.5 + drag * 10
   const delta = Math.min(rate * STEP, Math.abs(target - forward))
   const speed = forward + Math.sign(target - forward) * delta
 
-  const turn = -steer * Math.tanh(speed / 7) * (1.45 - Math.abs(speed) * 0.019)
+  const turn = -steer * Math.tanh(speed / 7) * (1.45 - Math.abs(speed) * 0.019) * Math.min(1, grip + 0.12)
   car.setAngvel({ x: 0, y: turn * (1 + 0.35 * drift), z: 0 }, true)
   car.setLinvel({
-    x: slip * cos - speed * sin,
+    x: slip * cos - speed * sin + wind,
     y: v.y,
     z: -slip * sin - speed * cos,
   }, true)

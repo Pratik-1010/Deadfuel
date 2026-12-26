@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#402332"/>
+      <stop offset=".26" stop-color="#cf4d1e"/>
+      <stop offset=".47" stop-color="#ff9d36"/>
+      <stop offset=".62" stop-color="#ffd77a"/>
+    </linearGradient>
+    <radialGradient id="flare">
+      <stop stop-color="#fff7ad"/>
+      <stop offset=".48" stop-color="#ffb025" stop-opacity=".91"/>
+      <stop offset="1" stop-color="#ff7f00" stop-opacity="0"/>
+    </radialGradient>
+    <g id="pole" stroke="currentColor" fill="none">
+      <path stroke-width="5" d="M0 0L5-107M-25-91L29-89M-17-104L24-102"/>
+      <path stroke-width="2" d="M-20-90L3-73L21-89M-20-92v9M24-90v8"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H1600V900H0z"/>
+  <circle fill="url(#flare)" cx="1180" cy="362" r="394"/>
+  <circle fill="#fff1b0" cx="1180" cy="362" r="164"/>
+  <path fill="#fb8730" opacity=".5" d="M0 165l348 39-178-2 573 54-120-22 505 54-306-11 50 8-589-48 68 14L0 229zM985 338l361 11-76 2 330 7v34l-182-12 42 9-341-28 149 3zM1600 132l-375 69 230-24-70 20 215-17z"/>
+  <path fill="#d16729" d="M0 424l141-20 56 23 68-2 149-45 66 11 59-14 50 19 64-5 74-34 23-52 9-4 4-28 26 1 6 38 11 7 11 35 66 29 16-11 13-38 25 1 17 37 61 18 120 14 171 38 92-18 61-55 38-4 163-40v299H0z"/>
+  <path fill="#9f4022" d="M0 260l153 70 90 10 140 34 133 28 43-14 21-31 14-4 5-19 30 1 4 16 19 6 14 41 93 37 133-14 168 46 137-4 35 10 101-37 49-57 25-8 10-64 5-2 4-39 59-5 3 35 11-4 7 65 27 11 5 19 61 29v268H0z"/>
+  <path fill="#f9963a" d="M0 457l253-45 382 64-88-18 230 14 220 40-599 4zM1100 476l141-10 187-35-13 10 185-22v36z"/>
+  <path fill="#642324" d="M0 153l74 1 6 31-5 6 13 61 9-35 27 2 16 84 13 7 7 27 23-7 17-77 9-19 3-41-4-8 4-20 73-7 10 16-7 13 21 120 29 14 17 44 20-6 10-56 18-10 6-38 42 4 5 43 14 6 6 39 37 47 124 59 110 29 231 16 203 95H0z"/>
+  <path fill="#b94b22" d="M265 175l20-17 10 16-7 13 21 120 29 14 17 44 65 41-123-55 9-18-30-13-7-101zM442 278l14 24 14 6 6 39 37 47-65-43zM8 396l181 23-41 5 229 33-190-8z"/>
+  <g color="#692525" stroke="currentColor">
+    <use href="#pole" transform="translate(691 525) scale(.64)"/>
+    <use href="#pole" transform="translate(835 521) scale(.52)"/>
+    <use href="#pole" transform="translate(932 524) scale(.46)"/>
+    <path fill="none" stroke-width="2" d="M680 467q85 24 146 7 54 19 97 10 45 19 96 11M707 469q83 25 141 6 53 20 94 8 50 15 107 17"/>
+  </g>
+  <path fill="#432124" d="M0 337l127 37 62 45 110 25 112 12 92 20 52 4 83 28 135 8 76 13 176 9 113-36 128-15 70 14 144-45 120 5v177H0z"/>
+  <g fill="#251719" stroke="#251719">
+    <!-- Seized pumpjack on the ridge -->
+    <path d="M1003 512v-21l339-12 8 25zM1177 303l-60 204h16l51-183 52 169h21l-63-193z"/>
+    <path fill="none" stroke-width="5" d="M1152 414l72 1-56-66m-26 99h90l-80 43m-36-15l-14-135m-8 0 10 120M1274 346v146m20-181-20 102"/>
+    <path d="M1053 341l228-58 6 15-232 61zM1173 300h30v29h-30zM1239 248l34-17q36 55 12 129l-26-1 8-53zM1266 451h17v42h-17z"/>
+    <circle cx="1100" cy="343" r="11"/>
+    <path d="M1012 493v-40l10-10h41v39l15-1v-49h46v57zM1080 436l34-39 21 13-32 39zM1211 448l14 6 10 30h-9z"/>
+    <path fill="none" stroke-width="4" d="M1026 440v-52h33v58m-33-37h32m-32-10h32m-32 21h32m-32 10h32"/>
+    <path stroke-width="5" d="M1400 497l14-171m-34 174 78-91"/>
+    <path d="M1413 332c62-25 78 28 150 7l-69 29 41 4-53 14 20-14-93 4z"/>
+    <path d="M0 480l41 11 31 1 39 11 11-3 113 11 114 29 156 4 128 24 76-3 150-20 25 3 23-10 44 1 69-32 65-4 84-15 22 1 12-9 82 2 35-9 17 4 20-6 37 8 14-6 46 12 54 4 24 12 23-5 115 37 30-2V900H0z"/>
+  </g>
+</svg>

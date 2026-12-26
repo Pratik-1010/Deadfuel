@@ -26,7 +26,7 @@ export function createRivalView(scene, rival) {
     reset,
     step() {
       capture()
-      suspend(rival.speed, car.angvel().y, STEP)
+      suspend(rival.speed, car.angvel().y, STEP, rival.roughness)
       roll(rival.speed * STEP, rival.steer)
     },
     render(blend, started) {

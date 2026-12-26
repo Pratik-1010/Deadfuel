@@ -20,6 +20,40 @@ export const right = route.map((_, i) => {
   return new Vector3(prev.z - next.z, 0, next.x - prev.x).normalize()
 })
 
+// Index only segments that can influence the road and its shoulders.
+const sectors = new Map()
+const sector = (x, z) => Math.floor(x / 32) + 128 * Math.floor(z / 32)
+route.forEach(({ x, z }, i) => {
+  const next = route[(i + 1) % route.length]
+  const dx = next.x - x, dz = next.z - z
+  const segment = { x, z, dx, dz, length2: dx * dx + dz * dz, i }
+  for (let a = -64; a <= 64; a += 32) {
+    for (let b = -64; b <= 64; b += 32) {
+      const key = sector(x + a, z + b)
+      if (!sectors.has(key)) sectors.set(key, [])
+      sectors.get(key).push(segment)
+    }
+  }
+})
+
+// Fractional sample and signed lateral metres. Beyond 48 m only desert remains.
+export function roadAt(x, z) {
+  const candidates = sectors.get(sector(x, z))
+  if (!candidates) return null
+  let best = 48 ** 2, index, side
+  for (const s of candidates) {
+    const u = x - s.x, v = z - s.z
+    const t = Math.max(0, Math.min(1, (u * s.dx + v * s.dz) / s.length2))
+    const d = (u - t * s.dx) ** 2 + (v - t * s.dz) ** 2
+    if (d < best) {
+      best = d
+      index = (s.i + t) % route.length
+      side = v * s.dx - u * s.dz
+    }
+  }
+  return index === undefined ? null : { index, offset: Math.sqrt(best) * (side < 0 ? -1 : 1) }
+}
+
 // The extra metre covers the gaps between centreline samples.
 export function nearCircuit(x, z, radius) {
   const limit = (HALF_WIDTH + 1 + radius) ** 2

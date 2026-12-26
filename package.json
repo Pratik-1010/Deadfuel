@@ -6,8 +6,12 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "standalone": "node scripts/standalone.js",
     "preview": "vite preview",
-    "test": "node --test"
+    "test": "node --test",
+    "baseline": "node scripts/baseline.js",
+    "playtest": "node scripts/playtest.cjs",
+    "lap": "node scripts/lap.cjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

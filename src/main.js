@@ -1,8 +1,8 @@
-import './style.css'
 import { Quaternion, Vector3 } from 'three'
 import { createScene } from './scene.js'
 import { createDesert } from './environment/landscape.js'
 import { GRID } from './environment/grid.js'
+import { surfaceAt } from './environment/surfaces.js'
 import { createRaceStart } from './race/start.js'
 import { createRivals } from './race/rivals.js'
 import { createRivalView } from './race/rivalView.js'
@@ -27,7 +27,10 @@ async function start() {
   const { camera, update, park, previewGrid } = followCamera()
   const { scene, render } = createScene(camera)
   await document.fonts.load('146px Anton').catch(() => {}) // Canvas sign falls back to system type.
-  createDesert(scene, obstacle, wall)
+  const updateDesert = createDesert(scene, obstacle, wall)
+  // Build Rapier's static contact index during loading, before the timed start.
+  stepPhysics(IMPACT_LIMIT)
+  resetCar()
   const laps = createLaps()
   const race = createRaceStart()
   const displayLap = lapDisplay()
@@ -35,7 +38,8 @@ async function start() {
     resetSuspension, setDamage, setBoost, setPaint } = createVehicle()
   const menu = createMenu(setPaint)
   model.rotation.order = 'YXZ'
-  const dust = createDust()
+  const rivals = createRivals(addCar, car)
+  const dust = createDust(rivals)
   const smoke = createSmoke()
   const damage = createDamage()
   const nitro = createNitro()
@@ -50,7 +54,6 @@ async function start() {
   const lastPosition = new Vector3().copy(car.translation())
   const lastRotation = new Quaternion().copy(car.rotation())
   const rotation = new Quaternion()
-  const rivals = createRivals(addCar, car)
   const rivalViews = rivals.map(rival => createRivalView(scene, rival))
   let steering = 0
   const input = keyboard(() => {
@@ -90,8 +93,10 @@ async function start() {
 
   let previous = performance.now()
   let accumulator = 0
+  let weatherTime = 0
   function frame(now) {
-    const dt = menu.paused ? 0 : Math.min(0.1, (now - previous) / 1000)
+    const elapsed = Math.max(0, Math.min(0.1, (now - previous) / 1000))
+    const dt = menu.paused ? 0 : elapsed
     previous = now
     accumulator += dt
     while (accumulator >= STEP) {
@@ -100,10 +105,11 @@ async function start() {
       lastPosition.copy(car.translation())
       lastRotation.copy(car.rotation())
       const previousHealth = damage.health
+      const surface = surfaceAt(lastPosition.x, lastPosition.z, lastPosition.y)
       let forward = 0
       if (!damage.destroyed) {
         steering = steerToward(steering, input.steer, groundSpeed(car), input.handbrake)
-        forward = drive(car, input.throttle, steering, input.handbrake, grounded(), nitro, input.boost)
+        forward = drive(car, input.throttle, steering, input.handbrake, grounded(), nitro, input.boost, surface)
       }
       for (const rival of rivals) rival.beforeStep()
       for (const view of rivalViews) view.step()
@@ -126,7 +132,7 @@ async function start() {
         continue
       }
       laps.step(lastPosition, position, STEP)
-      suspend(forward, car.angvel().y, STEP)
+      suspend(forward, car.angvel().y, STEP, contact ? surface.roughness : 0)
       roll(forward * STEP, steering, input.handbrake)
     }
 
@@ -155,10 +161,17 @@ async function start() {
     displayLap(laps, race)
     if (menu.started && race.locked) previewGrid(model, race.progress)
     else update(model, kmh, dt, boosting)
-    render(model.position)
+    weatherTime += menu.started ? dt : elapsed
+    updateDesert(camera.position, weatherTime)
+    render(weatherTime)
     requestAnimationFrame(frame)
   }
-  requestAnimationFrame(frame)
+  // Submit the first menu frame before removing the course illustration.
+  frame(previous)
+  document.querySelector('#loading').remove()
 }
 
-start()
+start().catch(error => {
+  document.querySelector('#loading p').textContent = 'Unable to load Cinder Pass'
+  throw error
+})

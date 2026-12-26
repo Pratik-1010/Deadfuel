@@ -1,5 +1,6 @@
-import { HALF_WIDTH, right, route } from '../environment/circuit.js'
+import { CHECKPOINTS, HALF_WIDTH, right, route, START } from '../environment/circuit.js'
 import { GRID } from '../environment/grid.js'
+import { surfaceAt } from '../environment/surfaces.js'
 import { STEP } from '../physics/world.js'
 import { drive, groundSpeed } from '../vehicle/drive.js'
 import { createLaps } from './laps.js'
@@ -29,7 +30,7 @@ function nearest(position, index) {
 function driver({ car, resetCar, grounded }, { lane, pace, number }, paint, cars) {
   const laps = createLaps()
   let index, furthest, stalled, previous, rejoinUntil, rejoinLane
-  const rival = { car, laps, number, paint, reset, beforeStep, afterStep, speed: 0, steer: 0, recoveries: 0 }
+  const rival = { car, laps, number, paint, reset, grounded, beforeStep, afterStep, speed: 0, steer: 0, recoveries: 0 }
 
   function reset() {
     resetCar()
@@ -42,10 +43,10 @@ function driver({ car, resetCar, grounded }, { lane, pace, number }, paint, cars
     laps.lap = 1
   }
 
-  function recover(offTrack) {
+  function recover(offTrack, anchor = furthest) {
     // Rejoin behind the last valid waypoint without landing on another chassis.
     const offset = offTrack ? lane : (lane >= 0 ? -3.5 : 3.5)
-    for (let i = furthest - 1; i >= furthest - 16; i -= 3) {
+    for (let i = anchor - 1; i >= anchor - 16; i -= 3) {
       const j = wrap(i)
       const p = route[j].clone().addScaledVector(right[j], offset)
       if (cars.some(other => {
@@ -55,7 +56,7 @@ function driver({ car, resetCar, grounded }, { lane, pace, number }, paint, cars
       })) continue
       resetCar(p, Math.atan2(-right[j].z, right[j].x))
       // Stay clear of a persistent blockage before steering back to the usual line.
-      rejoinUntil = furthest + 8
+      rejoinUntil = anchor + 8
       rejoinLane = offset
       index = furthest = i
       stalled = 0
@@ -73,7 +74,12 @@ function driver({ car, resetCar, grounded }, { lane, pace, number }, paint, cars
       furthest = index
       stalled = 0
     } else stalled += STEP
-    if (stalled >= (offTrack ? 1.25 : 3)) recover(offTrack)
+    // A wide slide can clear the posts without registering a crossing. Stay
+    // on this lap and actually drive through the missed gate, including start.
+    const next = laps.running ? (CHECKPOINTS[laps.passed] ?? START) : START
+    const past = wrap(index - next)
+    if (past >= 3 && past < route.length / 2) recover(true, index - past - 4)
+    else if (stalled >= (offTrack ? 1.25 : 3)) recover(offTrack)
 
     previous = car.translation()
     const speed = groundSpeed(car)
@@ -85,7 +91,10 @@ function driver({ car, resetCar, grounded }, { lane, pace, number }, paint, cars
     const heading = 2 * Math.atan2(y, w)
     const error = Math.atan2(dx, -dz) + heading
     rival.steer = Math.max(-1, Math.min(1, 3.4 * Math.atan2(Math.sin(error), Math.cos(error))))
-    rival.speed = drive(car, speed < pace ? 1 : 0, rival.steer, false, grounded())
+    const surface = surfaceAt(previous.x, previous.z, previous.y)
+    const contact = grounded()
+    rival.roughness = contact ? surface.roughness : 0
+    rival.speed = drive(car, speed < pace ? 1 : 0, rival.steer, false, contact, undefined, false, surface)
   }
 
   function afterStep() {

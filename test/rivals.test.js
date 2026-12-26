@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { Scene } from 'three'
 import { GRID } from '../src/environment/grid.js'
 import { addBarriers } from '../src/environment/barriers.js'
+import { CHECKPOINTS, roadAt, right, route, START } from '../src/environment/circuit.js'
+import { heightAt } from '../src/environment/elevation.js'
 import { createPhysics } from '../src/physics/world.js'
 import { createRivals } from '../src/race/rivals.js'
 import { IMPACT_LIMIT } from '../src/vehicle/damage.js'
@@ -57,6 +59,50 @@ test('a stranded car rejoins behind its last waypoint without gaining checkpoint
   assert.ok(Math.abs(rival.car.translation().x) < 6)
   assert.equal(rival.laps.passed, 0)
   assert.ok(rival.car.linvel().z < 0)
+})
+
+test('a rival pushed past a gate rejoins behind it, avoids traffic and earns the crossing', async t => {
+  const { rivals, car: player, step, resetCar } = await setup(t)
+  const rival = rivals[1], { car, laps } = rival
+  const gate = CHECKPOINTS[0]
+  const index = () => roadAt(car.translation().x, car.translation().z).index
+  for (let n = 0; n < 600 && index() < gate - 3; n++) step()
+  assert.ok(laps.running && !laps.passed)
+  const axis = right[gate]
+  const p = route[gate].clone().addScaledVector(axis, 8.24)
+  p.x -= axis.z * 0.09
+  p.z += axis.x * 0.09
+  p.y = heightAt(p.x, p.z)
+  car.setTranslation(p, true)
+  car.setLinvel({ x: axis.z * 25, y: 0, z: -axis.x * 25 }, true)
+  step()
+  assert.ok(laps.missed)
+  // Force selection of a different rejoin point.
+  resetCar(route[gate - 5].clone().addScaledVector(right[gate - 5], 3.2))
+  for (let n = 0; n < 90 && !rival.recoveries; n++) step()
+  assert.equal(rival.recoveries, 1)
+  assert.ok(index() < gate && laps.missed && !laps.passed)
+  const q = player.translation(), r = car.translation()
+  assert.ok(Math.hypot(r.x - q.x, r.z - q.z) > 5.9)
+  resetCar({ x: 70, z: 0 })
+  for (let n = 0; n < 280 && !laps.passed; n++) step()
+  assert.equal(laps.passed, 1)
+  assert.equal(laps.missed, false)
+  assert.equal(rival.recoveries, 1)
+})
+
+test('missing the starting posts does not strand a rival for a whole lap', async t => {
+  const { rivals, step } = await setup(t)
+  const rival = rivals[0]
+  const p = route[START].clone().addScaledVector(right[START], -8.2)
+  p.z += 0.09
+  rival.car.setTranslation(p, true)
+  rival.car.setLinvel({ x: 0, y: 0, z: -23 }, true)
+  for (let n = 0; n < 240 && !rival.laps.running; n++) step()
+  assert.equal(rival.recoveries, 1)
+  assert.ok(rival.laps.running)
+  assert.equal(rival.laps.lap, 1)
+  assert.equal(rival.laps.passed, 0)
 })
 
 test('a rival stalled against a wall detects the blockage and recovers', async t => {

@@ -26,7 +26,8 @@ export function followCamera() {
     distance = MathUtils.damp(distance, baseDistance + pullback, 4.5, dt)
     offset.set(Math.sin(angle) * distance, 3.25, Math.cos(angle) * distance)
     camera.position.copy(vehicle.position).add(offset)
-    const rise = heightAt(camera.position.x, camera.position.z) - heightAt(vehicle.position.x, vehicle.position.z)
+    const { x, y, z } = vehicle.position
+    const rise = heightAt(camera.position.x, camera.position.z, y) - heightAt(x, z, y)
     camera.position.y += rise * 0.65
     target.copy(vehicle.position)
     target.y += 1.98

@@ -17,23 +17,20 @@ export function addGrid(scene) {
   ctx.font = '1.9px Anton, Impact, sans-serif'
   ctx.textAlign = 'center'
   GRID.forEach(({ x, z }, i) => {
-    ctx.fillStyle = '#ffe6b9'
-    ctx.fillRect(x - 2, z - 3, 4, 0.18)
-    for (const left of [x - 2, x + 1.85]) {
-      ctx.fillRect(left, z - 3, 0.15, 2.2)
-      ctx.fillRect(left, z + 1, 0.15, 2)
+    ctx.fillStyle = '#4e2819'
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 45; j++) {
+        ctx.fillRect(x + side * 1.07 - 0.2, z - 2 + j * 0.15, 0.4, 0.08)
+      }
     }
-    // Leave the number behind the bumper, visible even with a car in place.
+    // Scratched into the sand behind the bumper.
     ctx.fillText(String(i + 1).padStart(2, '0'), x, z + 4.52)
-    ctx.fillStyle = '#ff872c'
-    ctx.fillRect(x - 2, z + 2.8, 1, 0.2)
-    ctx.fillRect(x + 1, z + 2.8, 1, 0.2)
   })
   const map = new CanvasTexture(canvas)
   map.colorSpace = SRGBColorSpace
   map.anisotropy = 8
   const grid = new Mesh(new PlaneGeometry(12, 20), new MeshBasicMaterial({
-    map, transparent: true, opacity: 0.76, depthWrite: false,
+    map, transparent: true, opacity: 0.53, depthWrite: false,
   }))
   grid.rotation.x = -Math.PI / 2
   grid.position.set(0, 0.014, -5)

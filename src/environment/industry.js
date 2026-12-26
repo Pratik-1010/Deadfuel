@@ -1,8 +1,6 @@
-import {
-  BoxGeometry, Color, CylinderGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial,
-} from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { salvage } from './salvage.js'
 import { heightAt } from './elevation.js'
+import { yards } from './yards.js'
 
 const steel = 0x403737
 const rust = 0x98472c
@@ -12,50 +10,24 @@ const faded = 0xa77a52
 
 // Bake each yard separately so distant yards outside the camera can be culled.
 export function addIndustry(scene, obstacle) {
-  const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.93 })
-
   function yard(x, z, yaw, build) {
-    const parts = []
-    function add(geometry, tint, u, y, v) {
-      const color = new Color(tint)
-      const colors = new Float32Array(geometry.attributes.position.count * 3)
-      for (let i = 0; i < colors.length; i += 3) color.toArray(colors, i)
-      geometry.setAttribute('color', new Float32BufferAttribute(colors, 3))
-      parts.push(geometry.translate(u, y, v))
-    }
-    function box(tint, u, y, v, width, height, depth, tilt = 0) {
-      add(new BoxGeometry(width, height, depth).rotateZ(tilt), tint, u, y, v)
-    }
-    function drum(tint, u, y, v, radius, height, top = radius) {
-      add(new CylinderGeometry(top, radius, height, 20), tint, u, y, v)
-    }
+    const { box, drum, bake } = salvage()
     function solid(u, v, radius, height) {
       obstacle(x + u * Math.cos(yaw) + v * Math.sin(yaw),
         z - u * Math.sin(yaw) + v * Math.cos(yaw), radius, height)
     }
     build({ box, drum, solid })
-    const mesh = new Mesh(mergeGeometries(parts), material)
-    mesh.rotation.y = yaw
-    mesh.position.set(x, heightAt(x, z), z)
-    mesh.castShadow = mesh.receiveShadow = true
-    scene.add(mesh)
+    bake(scene, build.name, x, heightAt(x, z), z, yaw)
   }
 
-  yard(22, -42, 0, refinery)
-  yard(163, -222, -0.65, pumpjack)
-  yard(172, -302, 1.2, silos)
-  yard(312, -50, 2.7, refinery)
-  yard(261, 178, 1.4, silos)
-  yard(59, 277, -2.6, pumpjack)
-  yard(38, 268, 0.35, pumpjack)
-  yard(-225, 123, 0.8, silos)
-  yard(14, 99, -1.3, refinery)
+  const builders = { refinery, pumpjack, silos }
+  for (const [x, z, yaw, type] of yards) yard(x, z, yaw, builders[type])
 }
 
 function tank({ box, drum, solid }, x, z, r, h, color) {
   solid(x, z, r, h)
   drum(color, x, h / 2, z, r, h)
-  drum(oxide, x, h + 0.35, z, r + 0.13, 0.7, r * 0.45)
+  drum(oxide, x, h + 0.35, z, r + 0.13, 0.7, 'y', 20, r * 0.45)
   drum(steel, x, h + 0.87, z, 0.45, 0.4)
   drum(chalk, x, h * 0.73, z, r + 0.03, 0.82)
   for (const y of [0.35, h * 0.35, h * 0.54, h]) {
@@ -74,7 +46,7 @@ function refinery(parts) {
   for (const [x, z, h] of [[6, -8, 15], [9, -11, 11]]) {
     solid(x, z, 1.65, h)
     drum(oxide, x, 1.2, z, 1.7, 2.4)
-    drum(rust, x, h / 2, z, 1.24, h, 0.79)
+    drum(rust, x, h / 2, z, 1.24, h, 'y', 20, 0.79)
     for (const y of [h - 1.7, h - 4.25]) drum(chalk, x, y, z, 1.24 - 0.45 * y / h + 0.04, 1.2)
     drum(steel, x, h, z, 0.91, 0.4)
   }
