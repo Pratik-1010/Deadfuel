@@ -17,11 +17,11 @@ function exhaustLoop(context) {
   return buffer
 }
 
-export function createEngine() {
+export function createEngine(menu) {
   let context, source, filter, volume
 
   window.addEventListener('keydown', event => {
-    if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return
+    if (menu.paused || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return
     if (!['KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(event.code) || !window.AudioContext) return
     if (!context) {
       context = new AudioContext()
@@ -40,8 +40,12 @@ export function createEngine() {
 
   window.addEventListener('blur', () => context?.suspend())
 
-  function update(kmh, throttle) {
+  function update(kmh, throttle, destroyed) {
     if (context?.state !== 'running') return
+    if (destroyed) {
+      volume.gain.setTargetAtTime(0, context.currentTime, 0.08)
+      return
+    }
     const speed = Math.min(kmh / 130, 1)
     const load = throttle > 0 ? 1 : throttle < 0 && kmh < 40 ? 0.4 : 0
     const rpm = 900 + 4200 * speed + 400 * load

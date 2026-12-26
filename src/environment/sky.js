@@ -39,7 +39,8 @@ export function createSky(sun, haze) {
         float streak = noise(p)*.5 + noise(p*2.1)*.28 + noise(p*4.5)*.14 + noise(p*9.)*.08;
         sky = mix(sky, vec3(1.,.78,.57), smoothstep(.49,.78,streak)*smoothstep(.01,.2,h)*.63);
         sky += vec3(1.,.48,.15)*exp(-r*4.5) + vec3(1.,.76,.35)*exp(-r*18.);
-        sky = mix(sky, vec3(1.,1.,.87), 1.-smoothstep(.034,.036,r));
+        sky = mix(sky, vec3(6.,4.8,3.2), 1.-smoothstep(.034,.036,r));
+        sky = mix(sky, vec3(.19,.083,.035), smoothstep(0., .18, -d.y));
         vec2 ridge = normalize(d.xz) * 8.;
         float peaks = noise(ridge)*.115 + noise(ridge*3.)*.046 + noise(ridge*10.)*.018;
         sky = mix(sky, mix(haze, vec3(.58,.28,.2), .28), 1.-smoothstep(peaks, peaks+.004,h));

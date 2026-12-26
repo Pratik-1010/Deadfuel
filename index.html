@@ -6,8 +6,38 @@
     <title>DEADFUEL</title>
   </head>
   <body>
-    <div id="hud">
+    <dialog id="menu" aria-labelledby="menu-title">
+      <h1 id="menu-title"><i aria-hidden="true"></i>DEADFUEL</h1>
+      <section id="home">
+        <p>Cinder Pass</p>
+        <button id="race" autofocus>Race</button>
+        <button id="garage">Garage</button>
+      </section>
+      <section id="customize" hidden>
+        <h2>Garage</h2>
+        <fieldset>
+          <legend>Body paint</legend>
+          <div id="paints"></div>
+        </fieldset>
+        <label class="stripe-option">Racing stripes <input id="stripes" type="checkbox"></label>
+        <button id="back">Back</button>
+      </section>
+    </dialog>
+    <div id="hud" hidden>
       <h1><i aria-hidden="true"></i>DEADFUEL</h1>
+      <div class="armour">ARMOUR <span id="health">100%</span></div>
+      <div class="menu-hint">ESC · MENU</div>
+      <div id="wreck" role="status" hidden></div>
+      <div id="start-lights" hidden>
+        <div class="lamps" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div id="countdown" role="status"></div>
+      </div>
+      <section class="timing" aria-label="Lap timing">
+        <div class="race-clock">RACE <span id="race-time">00:00.00</span></div>
+        <div class="lap"><span id="lap-number">LAP 01</span><span id="lap-time">00:00.00</span></div>
+        <div id="checkpoint" role="status">Cross the start line</div>
+        <div id="results" hidden></div>
+      </section>
       <div class="keys" aria-label="W to accelerate, S to brake or reverse, A and D to steer, Space for handbrake">
         <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
         <kbd data-code="Space">SPACE</kbd>
@@ -15,6 +45,7 @@
       <div class="speedometer">
         <div class="reading"><span id="speed">000</span> <span class="unit">KM/H</span></div>
         <div class="ticks" aria-hidden="true"></div>
+        <div class="nitro">SHIFT · NITRO <span id="nitro">100%</span></div>
       </div>
     </div>
     <script type="module" src="/src/main.js"></script>

@@ -1,6 +1,7 @@
 import { STEP } from '../physics/world.js'
 
 export const MAX_SPEED = 36 // m/s
+export const BOOST_SPEED = 50
 
 export function groundSpeed(car) {
   const { x, z } = car.linvel()
@@ -21,19 +22,22 @@ export function steerToward(current, input, speed, handbrake = false) {
   return current + Math.sign(target - current) * change
 }
 
-export function drive(car, throttle, steer, handbrake = false) {
+export function drive(car, throttle, steer, handbrake = false, grounded = true, nitro, boost = false) {
   // Project velocity onto local forward (-Z) and right (+X) axes.
   const { y, w } = car.rotation()
   const sin = 2 * w * y
   const cos = 1 - 2 * y * y
   const v = car.linvel()
   const forward = -v.x * sin - v.z * cos
+  const boosting = nitro?.step(boost, grounded && throttle > 0 && !handbrake && forward >= 0)
+  if (!grounded) return forward
   // Locked rear wheels retain lateral momentum until the car slows down.
   const drift = handbrake ? Math.min(Math.abs(forward) / 8, 1) : 0
   const slip = (v.x * cos - v.z * sin) * (0.84 + 0.14 * drift)
-  const target = handbrake ? 0 : throttle > 0 ? MAX_SPEED : throttle * 11
+  const limit = boosting ? BOOST_SPEED : MAX_SPEED
+  const target = handbrake ? 0 : throttle > 0 ? limit : throttle * 11
   const braking = forward * throttle < 0
-  const rate = braking ? 17 : handbrake ? 10 : throttle ? 9 : 3.5
+  const rate = boosting ? 19 : braking ? 17 : handbrake ? 10 : throttle ? 9 : 3.5
   const delta = Math.min(rate * STEP, Math.abs(target - forward))
   const speed = forward + Math.sign(target - forward) * delta
 

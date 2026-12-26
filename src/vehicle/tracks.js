@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, ShaderMaterial, Vector3 } from 'three'
+import { heightAt } from '../environment/elevation.js'
 import { AXLE, HALF_TRACK } from './model.js'
 
 // At 60 physics steps per second the ring holds at least ten seconds of driving.
@@ -60,10 +61,10 @@ export function createTracks() {
     geometry.setDrawRange(0, 0)
   }
 
-  function step(position, rotation, dt) {
+  function step(position, rotation, dt, grounded = true) {
     time.value += dt
     if (time.value - lastTime >= LIFETIME) clear()
-    if (position.y > 0.05) {
+    if (!grounded) {
       anchored = false
       return
     }
@@ -74,7 +75,7 @@ export function createTracks() {
       const side = i < 2 ? -1 : 1
       const across = i % 2 ? 1 : -1
       edge.set(side * HALF_TRACK + across * 0.245, 0, AXLE).applyQuaternion(rotation).add(position)
-      edge.y = 0.006
+      edge.y = heightAt(edge.x, edge.z) + 0.022
       if (anchored) {
         const j = next * 8 + (i < 2 ? i : i + 2)
         const old = lastEdges[i]

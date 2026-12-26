@@ -1,7 +1,41 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { route } from '../src/environment/circuit.js'
+import { heightAt } from '../src/environment/elevation.js'
 import { createTracks } from '../src/vehicle/tracks.js'
 import { HALF_TRACK, AXLE } from '../src/vehicle/model.js'
+
+test('each tyre edge follows elevated sand', () => {
+  const tracks = createTracks()
+  const hill = route.find(p => heightAt(p.x, p.z) > 1)
+  assert.ok(hill)
+  const rotation = { x: 0, y: 0, z: 0, w: 1 }
+  for (const z of [hill.z, hill.z - 0.5]) {
+    tracks.step({ x: hill.x, z, y: heightAt(hill.x, z) }, rotation, 1 / 60)
+  }
+  const { geometry } = tracks.mesh
+  assert.equal(geometry.drawRange.count, 12)
+  const points = geometry.attributes.position
+  for (let i = 0; i < 8; i++) {
+    const ground = heightAt(points.getX(i), points.getZ(i))
+    assert.ok(Math.abs(points.getY(i) - ground - 0.022) < 0.001)
+  }
+})
+
+test('an airborne gap breaks the tyre marks even just above the road', () => {
+  const tracks = createTracks()
+  const { geometry } = tracks.mesh
+  const rotation = { x: 0, y: 0, z: 0, w: 1 }
+  const step = (z, grounded) => tracks.step({ x: 0, y: 0, z }, rotation, 1 / 60, grounded)
+  step(0, true)
+  step(-1, true)
+  step(-2, false)
+  step(-12, true)
+  assert.equal(geometry.drawRange.count, 12)
+  step(-13, true)
+  assert.equal(geometry.drawRange.count, 24)
+  assert.ok(Math.abs(geometry.attributes.position.getZ(8) - (-12 + AXLE)) < 0.001)
+})
 
 test('tracks follow both rear wheels, reuse storage and break at reset', () => {
   const tracks = createTracks()

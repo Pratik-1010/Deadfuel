@@ -1,9 +1,16 @@
 import {
-  BufferGeometry, Color, DodecahedronGeometry, DoubleSide, Float32BufferAttribute,
+  BufferGeometry, Color, DoubleSide, Float32BufferAttribute,
   InstancedMesh, MathUtils, Mesh, MeshStandardMaterial, Object3D,
 } from 'three'
 import { LIMIT } from '../physics/world.js'
-import { addSand, trail } from './sand.js'
+import { addSand } from './sand.js'
+import { createRock } from './rock.js'
+import { nearCircuit } from './circuit.js'
+import { heightAt } from './elevation.js'
+import { addEdgePosts, addStartGate, addCheckpoints } from './trackside.js'
+import { addGrid } from './grid.js'
+import { addIndustry } from './industry.js'
+import { addBarriers } from './barriers.js'
 import { addPowerLine } from './powerLine.js'
 
 function addMountains(scene, random, obstacle) {
@@ -20,6 +27,7 @@ function addMountains(scene, random, obstacle) {
   ]
 
   function mesa(x, z, width, height, depth = width) {
+    if (nearCircuit(x, z, Math.max(width, depth) * 1.82)) return
     const sides = 36
     const ribs = Array.from({ length: sides }, () => 0.81 + random() * 0.34)
     for (const [layer, radius, tint] of tiers) {
@@ -42,7 +50,7 @@ function addMountains(scene, random, obstacle) {
     }
   }
 
-  mesa(-19, -103, 20, 21, 14)
+  mesa(-32, -103, 20, 21, 14)
   mesa(-5, -105, 6, 20)
   mesa(83, -59, 19, 22)
   mesa(68, -62, 8, 17)
@@ -52,7 +60,7 @@ function addMountains(scene, random, obstacle) {
   for (let i = 0; i < 90; i++) {
     const x = (random() * 2 - 1) * LIMIT
     const z = (random() * 2 - 1) * LIMIT
-    if (Math.hypot(x, z) < 195 || Math.abs(x - trail(z)) < 60) continue
+    if (Math.hypot(x, z) < 195) continue
     const width = 7 + random() * 25
     mesa(x, z, width, width * (0.36 + random() * 0.84))
   }
@@ -120,7 +128,8 @@ function scatter(scene, random, obstacle) {
   }
 
   function stone(x, z, r) {
-    pose.position.set(x, -r * 0.11, z)
+    if (r > 0.09 && nearCircuit(x, z, r)) return
+    pose.position.set(x, heightAt(x, z) - r * 0.11, z)
     pose.rotation.set(random() * 0.36, random() * Math.PI, random() * 0.38)
     pose.scale.set(r, r * (0.44 + random() * 0.56), r * (0.65 + random() * 0.38))
     color.setHex(random() > 0.45 ? 0x985536 : 0x704132).multiplyScalar(0.74 + random() * 0.6)
@@ -138,7 +147,7 @@ function scatter(scene, random, obstacle) {
     const span = i < 180 ? 68 : LIMIT
     const x = (random() * 2 - 1) * span
     const z = (random() * 2 - 1) * span
-    if (Math.abs(x - trail(z)) < 6 || Math.hypot(x, z) < 10) continue
+    if (Math.hypot(x, z) < 10) continue
     const size = 0.12 + random() ** 4 * 2.1
     stone(x, z, size)
     for (let j = 0; j < 4; j++) {
@@ -153,22 +162,34 @@ function scatter(scene, random, obstacle) {
     const span = i < 400 ? 56 : LIMIT
     const x = (random() * 2 - 1) * span
     const z = (random() * 2 - 1) * span
-    if (Math.abs(x - trail(z)) < 4) continue
-    pose.position.set(x, 0, z)
+    if (nearCircuit(x, z, 0.5)) continue
+    pose.position.set(x, heightAt(x, z), z)
     pose.rotation.set(0, random() * Math.PI, 0)
     pose.scale.setScalar(0.18 + random() ** 2 * 0.57)
     color.setHex(random() > 0.5 ? 0x99703d : 0xd59d4e)
     place(shrubs)
   }
-  addPatches(scene, rocks, new DodecahedronGeometry(1), new MeshStandardMaterial({ flatShading: true }))
+  const rock = createRock()
+  addPatches(scene, rocks, rock.geometry, rock.material)
   addPatches(scene, shrubs, blades, new MeshStandardMaterial({ side: DoubleSide }))
 }
 
-export function createDesert(scene, obstacle) {
-  const random = () => MathUtils.seededRandom()
+export function addScenery(scene, obstacle) {
+  const random = MathUtils.seededRandom
   MathUtils.seededRandom(71)
-  addSand(scene, random)
   addMountains(scene, random, obstacle)
   scatter(scene, random, obstacle)
   addPowerLine(scene, obstacle)
+  addIndustry(scene, obstacle)
+}
+
+export function createDesert(scene, obstacle, wall) {
+  MathUtils.seededRandom(37)
+  addSand(scene, MathUtils.seededRandom)
+  addScenery(scene, obstacle)
+  addStartGate(scene, obstacle)
+  addGrid(scene)
+  addEdgePosts(scene)
+  addBarriers(scene, wall)
+  addCheckpoints(scene)
 }

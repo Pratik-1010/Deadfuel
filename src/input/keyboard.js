@@ -1,4 +1,4 @@
-export function keyboard(onReset) {
+export function keyboard(onReset, toggleHeadlights, menu) {
   const held = new Set()
   const keys = new Map([...document.querySelectorAll('kbd')].map(key => [key.dataset.code ?? 'Key' + key.textContent, key]))
 
@@ -8,12 +8,26 @@ export function keyboard(onReset) {
   }
 
   window.addEventListener('keydown', event => {
-    if (event.ctrlKey || event.altKey || event.metaKey) return
+    if (menu.paused || event.ctrlKey || event.altKey || event.metaKey) return
     if (event.code === 'Space') event.preventDefault()
     if (event.repeat) return
+    if (event.code === 'Escape') {
+      event.preventDefault()
+      held.forEach(release)
+      menu.open()
+      return
+    }
+    if (event.code === 'KeyH') {
+      toggleHeadlights()
+      return
+    }
     if (event.code === 'KeyR') {
       held.forEach(release)
       onReset()
+      return
+    }
+    if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
+      held.add(event.code)
       return
     }
     if (!keys.has(event.code)) return
@@ -24,6 +38,7 @@ export function keyboard(onReset) {
   window.addEventListener('blur', () => held.forEach(release))
 
   return {
+    get boost() { return held.has('ShiftLeft') || held.has('ShiftRight') },
     get brake() { return held.has('KeyS') },
     get handbrake() { return held.has('Space') },
     get throttle() { return held.has('KeyW') - held.has('KeyS') },

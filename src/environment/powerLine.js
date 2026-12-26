@@ -13,7 +13,7 @@ export function addPowerLine(scene, obstacle) {
   }
 
   let previous
-  for (const [x, z, lean] of [[-9, -47, -0.16], [-8, -82, 0.04], [4, -119, 0.17], [9, -177, 0], [22, -238, -0.21]]) {
+  for (const [x, z, lean] of [[-14, -47, -0.16], [-8, -82, 0.04], [4, -119, 0.17], [9, -177, 0], [22, -238, -0.21]]) {
     const point = (u, y, v = 0) => new Vector3(x + u + lean * y, y, z + v)
     obstacle(x, z, 1.65)
     const ends = []

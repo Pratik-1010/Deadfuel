@@ -3,6 +3,24 @@ import assert from 'node:assert/strict'
 import { createDust } from '../src/vehicle/dust.js'
 import { STEP } from '../src/physics/world.js'
 
+test('dust fades during flight and resumes only after landing', () => {
+  const dust = createDust()
+  const { geometry } = dust.mesh
+  const rotation = { x: 0, y: 0, z: 0, w: 1 }
+  const step = grounded => dust.step({ x: 0, y: grounded ? 0 : 2, z: 0 }, rotation, 36, STEP, grounded)
+  step(true)
+  assert.equal(geometry.instanceCount, 2)
+  step(false)
+  assert.equal(geometry.instanceCount, 2)
+  for (let i = 0; i < 65; i++) step(false)
+  assert.equal(geometry.instanceCount, 0)
+  step(true)
+  assert.equal(geometry.instanceCount, 2)
+  dust.clear()
+  step(false)
+  assert.equal(geometry.instanceCount, 0)
+})
+
 test('rear tyre dust is bounded, fades at rest and clears on reset', () => {
   const dust = createDust()
   const { geometry } = dust.mesh
